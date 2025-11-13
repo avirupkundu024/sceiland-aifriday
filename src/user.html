@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="particles-container"></div>
+    <div class="scanline"></div>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <img src="{{ url_for('static', filename='images/logo-white.png') }}" alt="Logo" class="logo">
+            <h3>[Application Name]</h3>
+        </div>
+        <div class="user-info">
+            <p>Welcome, {{ current_user.username }}</p>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('user_page') }}" class="active">Dashboard</a></li>
+                <li><a href="{{ url_for('profile') }}">Profile</a></li>
+                <li><a href="{{ url_for('settings') }}">Settings</a></li>
+                <li><a href="{{ url_for('analytics') }}">Analytics</a></li>
+            </ul>
+        </nav>
+        <div class="logout-button">
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <h1>Dashboard</h1>
+        <p>Welcome to your user dashboard. Here you can see an overview of your activity and navigate to other parts of the application.</p>
+        {% include 'dashboard.html' %}
+    </div>
+
+    {% include 'chat.html' %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const particlesContainer = document.querySelector('.particles-container');
+            for (let i = 0; i < 50; i++) { // Increased number of particles
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                particlesContainer.appendChild(particle);
+            }
+
+            fetchChartData();
+            fetchMetricsData();
+        });
+
+        function fetchChartData() {
+            fetch('/api/charts')
+                .then(response => response.json())
+                .then(data => {
+                    renderChart1(data.chart1);
+                    renderChart2(data.chart2);
+                    renderChart3(data.chart3);
+                    renderChart4(data.chart4);
+                })
+                .catch(error => console.error('Error fetching chart data:', error));
+        }
+
+        function renderChart1(chartData) {
+            const ctx = document.getElementById('chart1').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: chartData.data.length}, (_, i) => i + 1),
+                    datasets: [{
+                        label: chartData.title,
+                        data: chartData.data,
+                        borderColor: '#00f6ff',
+                        backgroundColor: 'rgba(0, 246, 255, 0.2)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                    },
+                    scales: {
+                        x: { ticks: { color: '#e0e0e0' } },
+                        y: { ticks: { color: '#e0e0e0' } }
+                    }
+                }
+            });
+        }
+
+        function renderChart2(chartData) {
+            const ctx = document.getElementById('chart2').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Array.from({length: chartData.data.length}, (_, i) => i + 1),
+                    datasets: [{
+                        label: chartData.title,
+                        data: chartData.data,
+                        backgroundColor: '#ff00ff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                    },
+                    scales: {
+                        x: { ticks: { color: '#e0e0e0' } },
+                        y: { ticks: { color: '#e0e0e0' } }
+                    }
+                }
+            });
+        }
+
+        function renderChart3(chartData) {
+            const ctx = document.getElementById('chart3').getContext('2d');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: Array.from({length: chartData.data.length}, (_, i) => `Node ${i + 1}`),
+                    datasets: [{
+                        label: chartData.title,
+                        data: chartData.data,
+                        backgroundColor: 'rgba(255, 255, 0, 0.2)',
+                        borderColor: '#ffff00',
+                        pointBackgroundColor: '#ffff00'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { color: '#5a5a8e' },
+                            grid: { color: '#5a5a8e' },
+                            pointLabels: { color: '#e0e0e0' },
+                            ticks: { backdropColor: '#0c0c1e', color:'#e0e0e0'}
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderChart4(chartData) {
+            const container = document.getElementById('chart4');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            const svg = d3.select("#chart4").append("svg")
+                .attr("viewBox", `0 0 ${width} ${height}`)
+                .attr("preserveAspectRatio", "xMidYMid meet")
+              .append("g")
+                .attr("transform", `translate(${width / 2},${height / 2})`);
+
+            const color = d3.scaleLinear().domain([0, 1.5]).range(["#8a8ad3", "#00f6ff"]);
+
+            const simulation = d3.forceSimulation(chartData.data.map(d => ({size: d})))
+                .force("charge", d3.forceManyBody().strength(5))
+                .force("center", d3.forceCenter(0, 0))
+                .force("collision", d3.forceCollide().radius(d => d.size * 10 + 2));
+
+            const node = svg.append("g")
+                .selectAll("circle")
+                .data(chartData.data.map(d => ({size: d})))
+                .enter().append("circle")
+                .attr("r", d => d.size * 10)
+                .attr("fill", d => color(d.size));
+
+            simulation.on("tick", () => {
+                node
+                    .attr("cx", d => d.x)
+                    .attr("cy", d => d.y);
+            });
+        }
+
+        function fetchMetricsData() {
+            fetch('/api/metrics')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('metric-power').innerText = data.power;
+                    document.getElementById('metric-shields').innerText = data.shields;
+                    document.getElementById('metric-life-support').innerText = data.life_support;
+                    document.getElementById('metric-warp-temp').innerText = data.warp_temp;
+                })
+                .catch(error => console.error('Error fetching metrics data:', error));
+        }
+
+        function toggleChat() {
+            const chatWindow = document.querySelector('.chat-window');
+            chatWindow.style.display = chatWindow.style.display === 'none' || chatWindow.style.display === '' ? 'flex' : 'none';
+        }
+
+        document.getElementById('send-btn').addEventListener('click', sendMessage);
+        document.getElementById('chat-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        document.getElementById('upload-btn').addEventListener('click', () => {
+            document.getElementById('file-input').click();
+        });
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const fileInput = document.getElementById('file-input');
+            const message = input.value.trim();
+            const file = fileInput.files[0];
+
+            if (message === '' && !file) return;
+
+            const userMessage = message || (file ? `File attached: ${file.name}` : '');
+            appendMessage(userMessage, 'user');
+            input.value = '';
+            fileInput.value = ''; // Clear the file input
+
+            showTypingIndicator();
+
+            const formData = new FormData();
+            formData.append('message', message);
+            if (file) {
+                formData.append('file', file);
+            }
+
+            fetch('/chat', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideTypingIndicator();
+                appendMessage(data.response, 'bot');
+            })
+            .catch(error => {
+                hideTypingIndicator();
+                console.error('Error:', error);
+            });
+        }
+
+        function appendMessage(message, sender) {
+            const messagesContainer = document.querySelector('.messages');
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', sender);
+            messageElement.textContent = message;
+            messagesContainer.appendChild(messageElement);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            document.querySelector('.typing-indicator').style.display = 'flex';
+        }
+
+        function hideTypingIndicator() {
+            document.querySelector('.typing-indicator').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
